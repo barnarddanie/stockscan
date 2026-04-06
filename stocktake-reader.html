@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StockScan</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f0f2f5; color: #1a1a2e; min-height: 100vh; padding: 20px 14px 60px; -webkit-text-size-adjust: 100%; }
+  header { max-width: 860px; margin: 0 auto 20px; border-bottom: 2px solid #1a1a2e; padding-bottom: 12px; display: flex; align-items: baseline; justify-content: space-between; }
+  .logo { font-size: 1.4rem; font-weight: 900; letter-spacing: -1px; }
+  .logo span { color: #e07b00; }
+  .tag { font-size: 0.7rem; color: #888; text-transform: uppercase; letter-spacing: 0.07em; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; border: 2px solid #e0e4ec; }
+  .card-title { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #888; margin-bottom: 14px; }
+
+  .upload-label { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 20px; border-radius: 12px; border: 3px dashed #c0c8d8; background: #f8f9fc; cursor: pointer; text-align: center; -webkit-tap-highlight-color: rgba(224,123,0,0.1); }
+  .upload-label:active { border-color: #e07b00; background: #fff8f0; }
+  .upload-label .icon { font-size: 3rem; line-height: 1; }
+  .upload-label .big { font-size: 1.05rem; font-weight: 700; }
+  .upload-label .small { font-size: 0.82rem; color: #888; }
+  .upload-label input { display: none; }
+
+  #previewCard { display: none; }
+  #previewImg { max-width: 100%; max-height: 240px; border-radius: 8px; border: 2px solid #e0e4ec; display: block; margin-bottom: 12px; object-fit: contain; background: #f0f0f0; }
+  .fname { font-weight: 700; font-size: 0.9rem; margin-bottom: 3px; word-break: break-all; }
+  .fmeta { font-size: 0.75rem; color: #888; margin-bottom: 16px; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 12px 20px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; cursor: pointer; border: none; font-family: Arial, sans-serif; }
+  .btn-orange { background: #e07b00; color: #fff; }
+  .btn-orange:disabled { background: #ccc; color: #999; cursor: not-allowed; }
+  .btn-grey { background: #f0f2f5; color: #555; border: 2px solid #d0d4dc; }
+  .btn-green { background: #1a7f5a; color: #fff; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .status { display: none; align-items: center; gap: 10px; padding: 13px 16px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 16px; background: #fff; border-left: 4px solid #e07b00; }
+  .status.show { display: flex; }
+  .status.done { background: #f0faf5; border-left-color: #1a7f5a; color: #155a3e; }
+  .status.error { background: #fff5f5; border-left-color: #c0392b; color: #8b0000; }
+  .spinner { width: 18px; height: 18px; border: 3px solid #eee; border-top-color: #e07b00; border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #resultsCard { display: none; }
+  .results-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+  .results-hdr h2 { font-size: 1rem; font-weight: 800; margin: 0; }
+  .badge { background: #e07b00; color: #fff; padding: 2px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; margin-left: 6px; }
+  .notes-box { padding: 11px 14px; background: #fff8f0; border-radius: 8px; border-left: 4px solid #e07b00; font-size: 0.82rem; color: #555; line-height: 1.6; margin-bottom: 12px; display: none; }
+  .tbl-wrap { overflow-x: auto; border-radius: 8px; border: 2px solid #e0e4ec; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 480px; }
+  thead { background: #1a1a2e; color: #fff; }
+  th { padding: 10px 11px; text-align: left; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  td { padding: 9px 11px; border-bottom: 1px solid #eee; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #f8f9fc; }
+  td input { border: none; background: transparent; width: 100%; font-family: Arial; font-size: 0.82rem; color: #1a1a2e; outline: none; min-width: 40px; }
+  td input:focus { background: #fff8f0; box-shadow: inset 0 0 0 2px #e07b00; border-radius: 2px; }
+  .td-n { color: #bbb; font-size: 0.72rem; width: 28px; }
+  .del-btn { background: none; border: none; color: #ccc; cursor: pointer; padding: 3px 7px; font-size: 0.85rem; }
+  .del-btn:hover { color: #c0392b; }
+  .add-row-btn { width: 100%; padding: 11px; background: #f8f9fc; border: none; border-top: 2px dashed #e0e4ec; color: #aaa; cursor: pointer; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+
+  /* API key setup */
+  .key-box { background: #fff8f0; border: 2px solid #e07b00; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .key-box p { font-size: 0.85rem; color: #555; margin-bottom: 10px; line-height: 1.5; }
+  .key-box input { width: 100%; padding: 10px 12px; border: 2px solid #ddd; border-radius: 6px; font-size: 0.9rem; font-family: monospace; }
+  .key-box input:focus { outline: none; border-color: #e07b00; }
+  .key-note { font-size: 0.75rem; color: #888; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">STOCK<span>SCAN</span></div>
+  <div class="tag">AI Stocktake Capture</div>
+</header>
+
+<div class="wrap">
+
+  <!-- API Key entry -->
+  <div class="key-box" id="keyBox">
+    <p><strong>One-time setup:</strong> Enter your Anthropic API key below. It stays in your browser only and is never sent anywhere except directly to Anthropic.</p>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off" />
+    <div class="key-note">Get your key at console.anthropic.com → API Keys. Free trial credits available.</div>
+  </div>
+
+  <!-- Upload -->
+  <div class="card">
+    <div class="card-title" id="step1Title">Step 1 — Select your stocktake sheet photo</div>
+    <label class="upload-label" id="uploadLabel" for="fileInput">
+      <span class="icon">📋</span>
+      <span class="big">Tap here to choose photo</span>
+      <span class="small">iOS: Take Photo, Photo Library, or Browse</span>
+      <input type="file" id="fileInput" accept="image/*" />
+    </label>
+  </div>
+
+  <div class="card" id="previewCard">
+    <div class="card-title">Step 2 — Confirm &amp; Scan</div>
+    <img id="previewImg" src="" alt="Preview" />
+    <div class="fname" id="fileName"></div>
+    <div class="fmeta" id="fileMeta"></div>
+    <div class="btn-row">
+      <button class="btn btn-orange" id="scanBtn">⚡ Scan Sheet</button>
+      <button class="btn btn-grey" id="clearBtn">✕ Clear</button>
+    </div>
+  </div>
+
+  <div class="status" id="statusBar">
+    <div class="spinner" id="spinner"></div>
+    <span id="statusText"></span>
+  </div>
+
+  <div class="card" id="resultsCard">
+    <div class="results-hdr">
+      <h2>Extracted Items <span class="badge" id="rowCount">0</span></h2>
+      <div class="btn-row">
+        <button class="btn btn-grey" id="addRowBtn">+ Row</button>
+        <button class="btn btn-green" id="exportBtn">↓ CSV</button>
+      </div>
+    </div>
+    <div class="notes-box" id="aiNotes"></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Description</th><th>Code</th><th>Qty</th><th>Unit</th><th>Notes</th><th></th></tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <button class="add-row-btn" id="tableAddRow">+ Add Row</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var imgBase64 = null, imgType = null, rowN = 0;
+function g(id) { return document.getElementById(id); }
+
+// File selection
+g('fileInput').addEventListener('change', function() {
+  var file = this.files && this.files[0];
+  if (!file) return;
+  imgType = file.type;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    imgBase64 = e.target.result.split(',')[1];
+    g('previewImg').src = e.target.result;
+    g('fileName').textContent = file.name;
+    g('fileMeta').textContent = Math.round(file.size/1024) + ' KB';
+    g('previewCard').style.display = 'block';
+    g('resultsCard').style.display = 'none';
+    g('statusBar').className = 'status';
+    g('step1Title').textContent = 'Step 1 — Photo selected ✓';
+    g('previewCard').scrollIntoView({ behavior: 'smooth' });
+  };
+  reader.readAsDataURL(file);
+});
+
+g('clearBtn').addEventListener('click', function() {
+  imgBase64 = null;
+  g('fileInput').value = '';
+  g('previewCard').style.display = 'none';
+  g('resultsCard').style.display = 'none';
+  g('statusBar').className = 'status';
+  g('tableBody').innerHTML = '';
+  g('step1Title').textContent = 'Step 1 — Select your stocktake sheet photo';
+  rowN = 0;
+});
+
+g('scanBtn').addEventListener('click', function() {
+  var apiKey = g('apiKeyInput').value.trim();
+  if (!apiKey) { showStatus('Please enter your Anthropic API key above first.', 'error'); return; }
+  if (!imgBase64) return;
+
+  g('scanBtn').disabled = true;
+  showStatus('Reading your stocktake sheet...', 'loading');
+  g('resultsCard').style.display = 'none';
+
+  var prompt = 'You are a stocktake data extractor. The image shows a stocktake or inventory sheet — handwritten or printed.\n\nExtract every line item.\n\nReturn ONLY a valid JSON object — no markdown, no code fences:\n{\n  "items": [\n    {\n      "description": "item name",\n      "code": "product code or empty string",\n      "qty": "quantity",\n      "unit": "unit of measure or empty string",\n      "notes": "any notes or empty string"\n    }\n  ],\n  "sheet_notes": "date, department, page, totals etc. Empty string if none."\n}\n\nExtract ALL rows even if partially legible. Do NOT include header rows. Return ONLY the JSON.';
+
+  fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 2000,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: imgType, data: imgBase64 } },
+          { type: 'text', text: prompt }
+        ]
+      }]
+    })
+  })
+  .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, d: d }; }); })
+  .then(function(res) {
+    if (!res.ok) throw new Error((res.d.error && res.d.error.message) || 'API error');
+    var text = (res.d.content || []).filter(function(b) { return b.type === 'text'; }).map(function(b) { return b.text; }).join('');
+    var parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
+    renderTable(parsed.items || []);
+    if (parsed.sheet_notes) { g('aiNotes').textContent = '📝 ' + parsed.sheet_notes; g('aiNotes').style.display = 'block'; }
+    else { g('aiNotes').style.display = 'none'; }
+    var n = (parsed.items || []).length;
+    showStatus('Done! ' + n + ' item' + (n !== 1 ? 's' : '') + ' extracted.', 'done');
+    g('resultsCard').style.display = 'block';
+    g('resultsCard').scrollIntoView({ behavior: 'smooth' });
+  })
+  .catch(function(err) { showStatus('Error: ' + err.message, 'error'); })
+  .finally(function() { g('scanBtn').disabled = false; });
+});
+
+function renderTable(items) {
+  g('tableBody').innerHTML = ''; rowN = 0;
+  items.forEach(function(item) { addRow(item); });
+  updateCount();
+}
+
+function addRow(item) {
+  item = item || {};
+  rowN++;
+  var tr = document.createElement('tr');
+  tr.innerHTML =
+    '<td class="td-n">' + rowN + '</td>' +
+    '<td><input value="' + esc(item.description||'') + '" /></td>' +
+    '<td><input value="' + esc(item.code||'') + '" style="font-family:monospace;font-size:0.75rem" /></td>' +
+    '<td><input value="' + esc(item.qty||'') + '" style="font-weight:700;max-width:70px" /></td>' +
+    '<td><input value="' + esc(item.unit||'') + '" style="max-width:70px" /></td>' +
+    '<td><input value="' + esc(item.notes||'') + '" style="color:#777;font-size:0.75rem" /></td>' +
+    '<td><button class="del-btn">✕</button></td>';
+  tr.querySelector('.del-btn').addEventListener('click', function() { tr.remove(); renumber(); updateCount(); });
+  g('tableBody').appendChild(tr);
+}
+
+function renumber() {
+  var rows = g('tableBody').querySelectorAll('tr');
+  for (var i = 0; i < rows.length; i++) rows[i].querySelector('.td-n').textContent = i + 1;
+  rowN = rows.length;
+}
+
+function updateCount() { g('rowCount').textContent = g('tableBody').querySelectorAll('tr').length; }
+g('addRowBtn').addEventListener('click', function() { addRow({}); updateCount(); });
+g('tableAddRow').addEventListener('click', function() { addRow({}); updateCount(); });
+
+g('exportBtn').addEventListener('click', function() {
+  var rows = g('tableBody').querySelectorAll('tr');
+  var lines = ['"#","Description","Code","Qty","Unit","Notes"'];
+  for (var i = 0; i < rows.length; i++) {
+    var inputs = rows[i].querySelectorAll('input');
+    lines.push([i+1, inputs[0]&&inputs[0].value||'', inputs[1]&&inputs[1].value||'', inputs[2]&&inputs[2].value||'', inputs[3]&&inputs[3].value||'', inputs[4]&&inputs[4].value||'']
+      .map(function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; }).join(','));
+  }
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], {type:'text/csv'}));
+  a.download = 'stocktake_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+});
+
+function showStatus(msg, type) {
+  var bar = g('statusBar');
+  bar.className = 'status show' + (type === 'error' ? ' error' : type === 'done' ? ' done' : '');
+  g('statusText').textContent = msg;
+  g('spinner').style.display = type === 'loading' ? 'block' : 'none';
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
